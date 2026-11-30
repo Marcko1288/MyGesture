@@ -6,7 +6,7 @@ import { useOptimisticSave } from '../../data/optimistic'
 import { useUndoableDelete } from '../../data/pendingDeletes'
 import { idOf } from '../../domain/numbers'
 import type { Group } from '../../domain/types'
-import { Button, Chip, ChipRow, Field, TextInput } from '../../ui'
+import { Button, Chip, ChipRow, Field, TextInput, Toggle } from '../../ui'
 import { groupIcons } from '../shared/icons'
 import { FormState, type FormProps } from './FormState'
 
@@ -27,6 +27,8 @@ function GroupFormBody({
   const remove = useUndoableDelete()
   const [name, setName] = useState(group?.name ?? '')
   const [icon, setIcon] = useState(Number(group?.icon) || 0)
+  // Nuovo gruppo: incluso per default (come createGroup). Gruppo esistente: incluso solo se all === true.
+  const [included, setIncluded] = useState(group ? group.all === true : true)
   const [error, setError] = useState('')
   const linked = group ? buys.data.filter((buy) => buy.group === idOf(group)).length : 0
 
@@ -36,8 +38,11 @@ function GroupFormBody({
       setError('Dai un nome al gruppo.')
       return
     }
-    if (group) save(() => updateRecord('group', idOf(group), { name: name.trim(), icon }, userId), 'Gruppo aggiornato')
-    else save(() => createRecord('group', { name: name.trim(), icon }, userId), 'Gruppo creato')
+    // Un gruppo storico senza il campo `all` resta senza, se l'utente non lo include.
+    const keepMissing = group !== undefined && group.all === undefined && !included
+    const values = { name: name.trim(), icon, ...(keepMissing ? {} : { all: included }) }
+    if (group) save(() => updateRecord('group', idOf(group), values, userId), 'Gruppo aggiornato')
+    else save(() => createRecord('group', values, userId), 'Gruppo creato')
     onDone()
   }
 
@@ -56,6 +61,14 @@ function GroupFormBody({
           />
         )}
       </Field>
+      <Toggle
+        label="Includi nei totali"
+        description={
+          included ? "Le spese del gruppo contano nelle spese dell'anno" : 'Le spese del gruppo sono mostrate a parte'
+        }
+        checked={included}
+        onChange={setIncluded}
+      />
       <div className="flex flex-col gap-1">
         <span className="px-1 text-[13px] font-semibold text-muted">Icona</span>
         <ChipRow label="Icona del gruppo">
@@ -86,7 +99,7 @@ function GroupFormBody({
   )
 }
 
-/** Foglio "Nuovo gruppo" / "Modifica gruppo". L'inclusione nei totali (campo `all`) non si modifica da qui. */
+/** Foglio "Nuovo gruppo" / "Modifica gruppo", con l'inclusione nei totali (campo `all`). */
 export default function GroupForm({ id, formId, onDone, onDeleted }: FormProps & { onDeleted: () => void }) {
   const groups = useGroups()
   const group = id ? groups.data.find((item) => idOf(item) === id || item.id === id) : undefined
