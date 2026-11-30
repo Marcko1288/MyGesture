@@ -7,7 +7,7 @@ import { useOptimisticSave } from '../../data/optimistic'
 import { useUndoableDelete } from '../../data/pendingDeletes'
 import { buysToDelete } from '../../domain/buys'
 import { formatDate } from '../../domain/format'
-import { formatAmountInput, fromDateInput, parseAmountInput, toDateInput } from '../../domain/inputs'
+import { formatAmountInput, fromDateInput, parseAmountInput, toDateInput, toggleAmountSign } from '../../domain/inputs'
 import { idOf } from '../../domain/numbers'
 import { buildRecurringSeries, recurringDates, WEEKDAYS } from '../../domain/recurrence'
 import type { Buy } from '../../domain/types'
@@ -139,7 +139,7 @@ function BuyFormBody({
 
   return (
     <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4 pt-1">
-      <Field label="Importo" error={errors.amount}>
+      <Field label="Importo" error={errors.amount} hint="Tocca ± per un importo negativo (es. un rimborso).">
         {({ id, describedBy }) => (
           <AmountInput
             id={id}
@@ -147,6 +147,7 @@ function BuyFormBody({
             aria-invalid={Boolean(errors.amount)}
             value={draft.amount}
             onChange={(event) => set('amount', event.target.value)}
+            onToggleSign={() => set('amount', toggleAmountSign(draft.amount))}
             autoFocus={!buy}
           />
         )}

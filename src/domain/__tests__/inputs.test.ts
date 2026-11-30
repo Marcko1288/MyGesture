@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatAmountInput, fromDateInput, parseAmountInput, startOfDayIso, toDateInput } from '../inputs'
+import {
+  formatAmountInput,
+  fromDateInput,
+  parseAmountInput,
+  startOfDayIso,
+  toDateInput,
+  toggleAmountSign,
+} from '../inputs'
 
 describe('importi digitati', () => {
   it.each([
@@ -39,5 +46,15 @@ describe('date dei form', () => {
   })
   it('abbonamenti: mezzanotte locale come lo storico', () => {
     expect(startOfDayIso('2026-12-01')).toBe(new Date('2026-12-01T00:00:00').toISOString())
+  })
+})
+
+describe('segno dell’importo (pulsante ±)', () => {
+  it('inverte il segno e resta interpretabile', () => {
+    expect(toggleAmountSign('12,50')).toBe('-12,50')
+    expect(toggleAmountSign('-12,50')).toBe('12,50')
+    expect(toggleAmountSign('')).toBe('-')
+    expect(parseAmountInput(toggleAmountSign('1.234,56'))).toBe(-1234.56)
+    expect(parseAmountInput(toggleAmountSign('13.000'))).toBe(-13000)
   })
 })

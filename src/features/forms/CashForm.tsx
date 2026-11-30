@@ -7,7 +7,7 @@ import { useUndoableDelete } from '../../data/pendingDeletes'
 import { yearlyExpenses } from '../../domain/buys'
 import { cashTotal } from '../../domain/cash'
 import { formatDate } from '../../domain/format'
-import { formatAmountInput, parseAmountInput, toDateInput } from '../../domain/inputs'
+import { formatAmountInput, parseAmountInput, toDateInput, toggleAmountSign } from '../../domain/inputs'
 import { idOf } from '../../domain/numbers'
 import type { Cash } from '../../domain/types'
 import { Amount, AmountInput, Button, DateInput, Field, TextInput } from '../../ui'
@@ -69,6 +69,7 @@ function CashFormBody({ cash, formId, onDone }: { cash?: Cash; formId: string; o
             aria-describedby={describedBy}
             value={values.conto}
             onChange={(event) => setValues((current) => ({ ...current, conto: event.target.value }))}
+            onToggleSign={() => setValues((current) => ({ ...current, conto: toggleAmountSign(current.conto) }))}
             autoFocus={!cash}
           />
         )}

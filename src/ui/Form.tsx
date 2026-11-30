@@ -44,15 +44,46 @@ export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInput
   return <input className={cn(inputBase, className)} {...props} />
 }
 
-/** Importo in primo piano: grande, tastiera numerica decimale su iPhone, simbolo € a destra. */
-export function AmountInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+/**
+ * Importo in primo piano: grande, tastiera numerica decimale su iPhone, simbolo € a destra.
+ * La tastiera decimale di iOS non ha il tasto "meno": con `onToggleSign` compare a sinistra
+ * un pulsante ± per rendere l'importo negativo o positivo.
+ */
+export function AmountInput({
+  className,
+  onToggleSign,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { onToggleSign?: () => void }) {
+  const negative = String(props.value ?? '')
+    .trim()
+    .startsWith('-')
   return (
     <div className="relative">
+      {onToggleSign && (
+        <button
+          type="button"
+          onClick={onToggleSign}
+          aria-label="Importo negativo"
+          aria-pressed={negative}
+          title="Cambia segno"
+          className={cn(
+            'absolute inset-y-0 left-2 my-auto grid size-12 place-items-center rounded-xl text-[26px] font-bold transition-colors duration-150',
+            negative ? 'bg-negative text-white dark:text-black' : 'bg-surface text-muted',
+          )}
+        >
+          <span aria-hidden="true">{negative ? '−' : '±'}</span>
+        </button>
+      )}
       <input
         inputMode="decimal"
         autoComplete="off"
         placeholder="0,00"
-        className={cn(inputBase, 'tabular min-h-16 pr-12 text-[34px] font-bold tracking-tight', className)}
+        className={cn(
+          inputBase,
+          'tabular min-h-16 pr-12 text-[34px] font-bold tracking-tight',
+          onToggleSign && 'pl-16',
+          className,
+        )}
         {...props}
       />
       <span

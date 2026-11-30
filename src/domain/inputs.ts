@@ -46,3 +46,9 @@ export function fromDateInput(day: string, previous?: DateValue, hour = 12): str
 export function startOfDayIso(day: string): string | null {
   return fromDateInput(day, undefined, 0)
 }
+
+/** Inverte il segno di un importo digitato (`12,50` ↔ `-12,50`; campo vuoto → `-`). */
+export function toggleAmountSign(value: string): string {
+  const text = value.trim()
+  return text.startsWith('-') ? text.slice(1) : `-${text}`
+}
