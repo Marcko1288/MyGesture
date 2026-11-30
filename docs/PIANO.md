@@ -8,11 +8,15 @@ Branch: `fix-push` (Fase 0, da `main`) e `redesign` (Fasi 1–7). Faccio un comm
 2. **Abbonamenti in scadenza**: esclusi quelli già rinnovati, finestra di **30 giorni**. Il numero in Home può scendere rispetto all'app attuale (differenza voluta, coperta da un test).
 3. **Deduplica import**: due righe identiche nello stesso file sono **due transazioni distinte** e vanno importate entrambe. Resta da chiarire il caso in cui una o più righe identiche sono già su Firestore (vedi domanda aperta sotto).
 4. **Regole di categorizzazione**: modificabili dall'app; al salvataggio si **ricalcola `new_category`** anche sui movimenti già salvati (anteprima del numero di movimenti che cambiano, poi scrittura in batch).
-5. **`Group.all`**: nessuna modifica. Niente interruttore nell'app, e un gruppo senza il campo resta escluso come oggi.
+5. **`Group.all`**: ~~nessuna modifica~~ → aggiornato il 30/11/2026: nel foglio del gruppo c'è l'interruttore **"Includi nei totali"** (attivo per default sui nuovi gruppi). Un gruppo storico senza il campo resta escluso e il campo non viene scritto finché non lo si include.
 6. **Pareggio**: mantenuto e reso **idempotente** (se `Pareggio {anno}` esiste già per un gruppo, non viene ricreato).
 
 ### Domanda aperta (serve prima della Fase 5)
 - Deduplica: se il file contiene 2 righe identiche e su Firestore ce n'è già 1 uguale (es. un import parziale precedente), cosa faccio? (a) importo solo la differenza (1); (b) le considero tutte già presenti (0); (c) importo entrambe (2), ma allora ricaricare un file con righe ripetute crea doppioni.
+
+### Correzioni del 30/11/2026
+- Importi negativi: la tastiera decimale di iOS non ha il tasto meno, quindi accanto all'importo della spesa e del saldo c'è un pulsante **±**.
+- Gruppi: interruttore "Includi nei totali" (vedi decisione 5).
 
 ## Differenze volute rispetto all'app storica (coperte da `src/domain/__tests__/changes.test.ts`)
 
