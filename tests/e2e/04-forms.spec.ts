@@ -56,10 +56,11 @@ test('spesa ricorrente: anteprima e serie salvata con uid_father', async ({ page
   await dialog(page).getByText('Ripeti').click()
   await dialog(page).getByRole('button', { name: 'Fine mese' }).click()
   const now = new Date()
-  const end = new Date(now.getFullYear(), now.getMonth() + 2, 28)
+  // Il 15 del mese dopo il prossimo: le date "Fine mese" sono sempre esattamente 2 (fine di questo mese e del prossimo).
+  const end = new Date(now.getFullYear(), now.getMonth() + 2, 15)
   await dialog(page)
     .getByLabel('Fino al')
-    .fill(`${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-28`)
+    .fill(`${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-15`)
   await expect(dialog(page)).toContainText('Verranno create 2 spese')
   await dialog(page).getByRole('button', { name: 'Aggiungi', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: '2 spese ricorrenti create' })).toBeVisible()

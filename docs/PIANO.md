@@ -26,6 +26,7 @@ Branch: `fix-push` (Fase 0, da `main`) e `redesign` (Fasi 1–7). Faccio un comm
 | Abbonamenti in scadenza (Home e filtro) | entro 1 mese di calendario, rinnovati inclusi | entro 30 giorni, rinnovati esclusi (stessa regola della Cloud Function) |
 | Saldo attuale con due record nello stesso giorno | ordine casuale (id del documento) | vince quello inserito per ultimo (`data_ins`) |
 | Import: date impossibili (`13/1/26`, `2/30/26`) | salvate con una data sbagliata | riga in errore (nel CSV degli errori) |
+| Conto, vista "Tutto": valore di ogni categoria | somma in valore assoluto (entrate e uscite si sommavano) | saldo netto con il segno; la somma delle categorie è uguale al totale del mese (correzione del 01/12/2026) |
 | Importi in euro | `1234,50 €` in quasi tutte le viste, `1.234,50 €` in Home | `1.234,50 €` ovunque |
 | Deduplica import | assente | giorno + importo + operazione + dettagli, con molteplicità (opzione a) |
 

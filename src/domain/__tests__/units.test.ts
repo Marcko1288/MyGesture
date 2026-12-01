@@ -186,7 +186,9 @@ describe('estratto conto', () => {
     const records = [movement({ amount: -10 }), movement({ amount: 100, new_category: 'Stipendio' })]
     expect(statementBreakdown(records, '2026-10', 'all').total).toBe(90)
     expect(statementBreakdown(records, '2026-10', 'outgoing').total).toBe(10)
-    expect(statementBreakdown(records, '2026-10', 'incoming').categories).toEqual([{ name: 'Stipendio', value: 100 }])
+    expect(statementBreakdown(records, '2026-10', 'incoming').categories).toEqual([
+      { name: 'Stipendio', value: 100, magnitude: 100 },
+    ])
   })
 
   it('dashboard: mese corrente se ci sono dati, altrimenti il precedente (segnalato)', () => {

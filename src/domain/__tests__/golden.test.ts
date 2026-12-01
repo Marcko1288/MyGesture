@@ -107,7 +107,12 @@ describe.each(TODAYS.map((today) => [today.toISOString(), today] as const))('ogg
       for (const direction of ['incoming', 'outgoing', 'all'] as Direction[]) {
         const old = legacy.statementView({ bankRecords: records, selectedMonth: month, filter: direction })
         const result = statementBreakdown(records, month, direction)
-        expect(result.categories).toEqual(old.expenses)
+        // Nomi e dimensioni (valori assoluti) come lo storico; con Uscite/Entrate anche il valore mostrato.
+        // Con Tutto il valore della categoria ora ha il segno: differenza voluta, vedi changes.test.ts.
+        expect(result.categories.map(({ name, magnitude }) => ({ name, value: magnitude }))).toEqual(old.expenses)
+        if (direction !== 'all') {
+          expect(result.categories.map(({ name, value }) => ({ name, value }))).toEqual(old.expenses)
+        }
         expect(close(result.total)).toBe(close(old.total))
         expect(result.records.map((record) => record.uid)).toEqual(
           old.visibleRecords.map((record: { uid: string }) => record.uid),
@@ -131,9 +136,11 @@ describe.each(TODAYS.map((today) => [today.toISOString(), today] as const))('ogg
             filter: direction,
             bankRecords: records,
           })
-          expect(trend.map((item) => close(item.value))).toEqual(
-            oldTrend.map((item: { value: number }) => close(item.value)),
-          )
+          if (direction !== 'all') {
+            expect(trend.map((item) => close(item.value))).toEqual(
+              oldTrend.map((item: { value: number }) => close(item.value)),
+            )
+          }
           expect(trend.map((item) => item.records.map((record) => record.uid))).toEqual(
             oldTrend.map((item: { records: { uid: string }[] }) => item.records.map((record) => record.uid)),
           )
