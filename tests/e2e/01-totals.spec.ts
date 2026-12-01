@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test'
 import * as legacy from '../../src/domain/__legacy__/calculations.js'
 import { expiringSubscriptions } from '../../src/domain/subscriptions'
-import { monthSummary } from '../../src/domain/bank'
+import { monthSummary, statementBreakdown } from '../../src/domain/bank'
 import { previousMonthKey } from '../../src/domain/dates'
 import { buildSample } from '../../scripts/seed-data.mjs'
 import { euro, expectMainToContain, login, mainText } from './helpers'
@@ -59,4 +59,16 @@ test('Differenze volute: salvadanaio su new_category e scadenze senza rinnovati'
   for (const name of renewedExcluded) expect(text.includes(name), `${name} è già rinnovato`).toBe(false)
   // Il conteggio storico includeva anche i rinnovati: qui deve essere minore o uguale.
   expect(expiring.length).toBeLessThanOrEqual(home.expiringSubscriptions)
+})
+
+test('Conto, vista Tutto: categorie con il segno che sommano al totale del mese', async ({ page }) => {
+  const month = previousMonthKey(today)
+  const breakdown = statementBreakdown(sample.Bank, month, 'all')
+  expect(breakdown.categories.reduce((sum, item) => sum + item.value, 0)).toBeCloseTo(breakdown.total)
+  await page.goto(`/conto?mese=${month}&tipo=tutto`)
+  await expectMainToContain(page, `+${euro(breakdown.total)}`)
+  for (const item of breakdown.categories) {
+    const row = page.locator('main li', { hasText: item.name })
+    await expect(row).toContainText(`${item.value > 0 ? '+' : ''}${euro(item.value)}`)
+  }
 })
