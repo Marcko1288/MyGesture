@@ -29,27 +29,43 @@ function inMonth(records: Bank[], month: MonthKey, direction: Direction) {
 
 export interface CategoryTotal {
   name: string
+  /** Uscite/Entrate: somma in valore assoluto. Tutto: saldo netto con il segno (entrate − uscite). */
   value: number
+  /** Somma dei valori assoluti: dimensione della fetta nel grafico (una fetta non può essere negativa). */
+  magnitude: number
 }
 
 /**
- * Movimenti di un mese per categoria (schermata Conto). I valori per categoria sono in valore assoluto.
- * Totale: somma dei valori assoluti con Entrate/Uscite, somma con segno con Tutto.
+ * Valore di un insieme di movimenti per la vista scelta: con Entrate/Uscite la somma dei valori assoluti,
+ * con Tutto la somma con il segno (così entrate e uscite della stessa categoria si compensano).
+ */
+export function directionTotal(records: Bank[], direction: Direction): number {
+  return records.reduce((sum, record) => {
+    const amount = toNumber(record.amount)
+    return sum + (direction === 'all' ? amount : Math.abs(amount))
+  }, 0)
+}
+
+/**
+ * Movimenti di un mese per categoria (schermata Conto).
+ * Uscite/Entrate: valori e totale in valore assoluto. Tutto: valori e totale con il segno; la somma delle
+ * categorie è uguale al totale del mese. (L'app storica sommava le categorie in valore assoluto anche con Tutto.)
  */
 export function statementBreakdown(records: Bank[], month: MonthKey, direction: Direction) {
   const monthRecords = inMonth(records, month, direction)
-  const byCategory = new Map<string, number>()
-  let signedTotal = 0
+  const byCategory = new Map<string, Bank[]>()
   for (const record of monthRecords) {
-    const amount = toNumber(record.amount)
-    signedTotal += amount
     const category = categoryOf(record)
-    byCategory.set(category, (byCategory.get(category) ?? 0) + Math.abs(amount))
+    byCategory.set(category, [...(byCategory.get(category) ?? []), record])
   }
   const categories: CategoryTotal[] = [...byCategory.entries()]
-    .map(([name, value]) => ({ name, value }))
-    .filter((item) => item.value > 0)
-  const total = direction === 'all' ? signedTotal : categories.reduce((sum, item) => sum + item.value, 0)
+    .map(([name, items]) => ({
+      name,
+      value: directionTotal(items, direction),
+      magnitude: directionTotal(items, 'outgoing'),
+    }))
+    .filter((item) => item.magnitude > 0)
+  const total = directionTotal(monthRecords, direction)
   return { categories, total, records: sortByDateDesc(monthRecords) }
 }
 
@@ -58,16 +74,12 @@ export function categoryRecords(records: Bank[], category: string, month: MonthK
   return sortByDateDesc(inMonth(records, month, direction).filter((record) => categoryOf(record) === category))
 }
 
-/** Andamento di una categoria negli ultimi `months` mesi fino a `month` incluso (valori assoluti). */
+/** Andamento di una categoria negli ultimi `months` mesi fino a `month` incluso (con il segno se la vista è Tutto). */
 export function categoryTrend(records: Bank[], category: string, month: MonthKey, direction: Direction, months = 4) {
   return Array.from({ length: months }, (_, index) => {
     const key = addMonths(month, index - months + 1)
     const monthRecords = categoryRecords(records, category, key, direction)
-    return {
-      month: key,
-      value: monthRecords.reduce((sum, record) => sum + Math.abs(toNumber(record.amount)), 0),
-      records: monthRecords,
-    }
+    return { month: key, value: directionTotal(monthRecords, direction), records: monthRecords }
   })
 }
 

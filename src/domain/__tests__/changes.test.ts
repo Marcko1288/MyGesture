@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as legacy from '../__legacy__/calculations.js'
-import { monthSummary } from '../bank'
+import { categoryTrend, monthSummary, statementBreakdown } from '../bank'
 import { parseBankDate } from '../bankImport'
 import { sortCashByMostRecent } from '../cash'
 import { previousMonthKey } from '../dates'
@@ -132,5 +132,46 @@ describe('import: le date impossibili diventano errori invece di essere salvate 
   it.each(['13/1/26', '1/32/26', '2/30/26', '2/29/25', '31/31/26', '1/5/026'])('%s', (value) => {
     expect(legacy.toBankDate(value)).not.toBeNull() // storico: data "traboccata" in un altro mese/anno
     expect(parseBankDate(value)).toBeNull()
+  })
+})
+
+describe('Conto, vista "Tutto": le categorie hanno il segno e si sommano al totale del mese', () => {
+  const october = (day: number) => new Date(2026, 9, day, 12).toISOString()
+  const records = [
+    bank({ uid: 'S1', new_category: 'Stipendio', amount: 2500, data_valore: october(2) }),
+    bank({ uid: 'A1', new_category: 'Affitto', amount: -800, data_valore: october(5) }),
+    bank({ uid: 'E1', new_category: 'Spese', amount: -94.3, data_valore: october(9) }),
+    bank({ uid: 'E2', new_category: 'Spese', amount: 30, data_valore: october(12) }), // rimborso
+  ]
+
+  it('storico: la categoria "Spese" sommava 94,30 + 30 in valore assoluto', () => {
+    const old = legacy.statementView({ bankRecords: records, selectedMonth: '2026-10', filter: 'all' })
+    expect(old.expenses.find((item: { name: string }) => item.name === 'Spese').value).toBeCloseTo(124.3)
+    expect(old.total).toBeCloseTo(1635.7)
+  })
+
+  it('nuovo: saldo netto per categoria, somma delle categorie = totale', () => {
+    const result = statementBreakdown(records, '2026-10', 'all')
+    const byName = Object.fromEntries(result.categories.map((item) => [item.name, item.value]))
+    expect(byName.Stipendio).toBeCloseTo(2500)
+    expect(byName.Affitto).toBeCloseTo(-800)
+    expect(byName.Spese).toBeCloseTo(-64.3)
+    expect(result.categories.reduce((sum, item) => sum + item.value, 0)).toBeCloseTo(result.total)
+    // La fetta del grafico resta proporzionale al volume dei movimenti.
+    expect(result.categories.find((item) => item.name === 'Spese')?.magnitude).toBeCloseTo(124.3)
+  })
+
+  it('Uscite ed Entrate restano in valore assoluto', () => {
+    expect(
+      statementBreakdown(records, '2026-10', 'outgoing').categories.find((item) => item.name === 'Spese')?.value,
+    ).toBeCloseTo(94.3)
+    expect(
+      statementBreakdown(records, '2026-10', 'incoming').categories.find((item) => item.name === 'Spese')?.value,
+    ).toBeCloseTo(30)
+  })
+
+  it("l'andamento della categoria con Tutto ha il segno", () => {
+    expect(categoryTrend(records, 'Spese', '2026-10', 'all').at(-1)?.value).toBeCloseTo(-64.3)
+    expect(categoryTrend(records, 'Spese', '2026-10', 'outgoing').at(-1)?.value).toBeCloseTo(94.3)
   })
 })

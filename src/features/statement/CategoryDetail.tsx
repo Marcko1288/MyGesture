@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 import { paths, useBack } from '../../app/navigation'
 import { useBankRecords } from '../../data/hooks'
-import { categoryRecords, categoryTrend } from '../../domain/bank'
+import { categoryRecords, categoryTrend, directionTotal } from '../../domain/bank'
 import { formatMonth, formatShortMonth } from '../../domain/format'
 import { idOf } from '../../domain/numbers'
 import { Amount, Card, DataState, EmptyState, List, ListRow, Page, SkeletonCard, SkeletonList } from '../../ui'
@@ -24,7 +24,9 @@ export default function CategoryDetail() {
     () => categoryTrend(bank.data, category, month, direction),
     [bank.data, category, month, direction],
   )
-  const total = records.reduce((sum, record) => sum + Math.abs(Number(record.amount) || 0), 0)
+  // Con Tutto il saldo netto della categoria (entrate − uscite), altrimenti la somma in valore assoluto.
+  const total = directionTotal(records, direction)
+  const signed = direction === 'all'
 
   return (
     <Page
@@ -44,12 +46,13 @@ export default function CategoryDetail() {
       >
         <Card>
           <p className="text-[15px] font-semibold text-muted">Totale del mese</p>
-          <Amount value={total} size="lg" />
+          <Amount value={total} size="lg" tone={signed ? 'signed' : 'plain'} />
           <div className="mt-3">
             <Bars
               height={150}
               label={`Andamento di ${category}: ${trend.map((item) => `${formatMonth(item.month)} ${Math.round(item.value)} euro`).join(', ')}`}
               data={trend.map((item) => ({ key: item.month, label: formatShortMonth(item.month), value: item.value }))}
+              signed={signed}
               selectedKey={month}
               onSelect={(key) => update({ month: key })}
             />

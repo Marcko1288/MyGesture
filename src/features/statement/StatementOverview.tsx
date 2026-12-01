@@ -4,7 +4,13 @@ import { FiChevronLeft, FiChevronRight, FiDownload, FiUpload } from 'react-icons
 import { paths } from '../../app/navigation'
 import { useBankRecords } from '../../data/hooks'
 import { useCategoryRules } from '../../data/settings'
-import { categoryColorOrder, firstMonthWithData, statementBreakdown, type Direction } from '../../domain/bank'
+import {
+  categoryColorOrder,
+  categoryOf,
+  firstMonthWithData,
+  statementBreakdown,
+  type Direction,
+} from '../../domain/bank'
 import { statementCsv } from '../../domain/csv'
 import { addMonths, monthKey } from '../../domain/dates'
 import { formatMonth } from '../../domain/format'
@@ -55,8 +61,10 @@ export default function StatementOverview() {
   const breakdown = useMemo(() => statementBreakdown(bank.data, month, direction), [bank.data, month, direction])
   const current = monthKey(new Date())
   const first = useMemo(() => firstMonthWithData(bank.data) ?? addMonths(current, -6), [bank.data, current])
-  const categories = [...breakdown.categories].sort((a, b) => b.value - a.value)
-  const absoluteTotal = categories.reduce((sum, item) => sum + item.value, 0)
+  const categories = [...breakdown.categories].sort((a, b) => b.magnitude - a.magnitude)
+  const absoluteTotal = categories.reduce((sum, item) => sum + item.magnitude, 0)
+  const signed = direction === 'all'
+  const countOf = (name: string) => breakdown.records.filter((record) => categoryOf(record) === name).length
 
   return (
     <Page
@@ -137,7 +145,7 @@ export default function StatementOverview() {
             </div>
             <Donut
               size={112}
-              data={categories.map((item) => ({ key: item.name, value: item.value, color: colorOf(item.name) }))}
+              data={categories.map((item) => ({ key: item.name, value: item.magnitude, color: colorOf(item.name) }))}
             />
           </div>
         </Card>
@@ -152,8 +160,12 @@ export default function StatementOverview() {
                   <span className="truncate">{item.name}</span>
                 </span>
               }
-              subtitle={percent(item.value, absoluteTotal)}
-              trailing={<Amount value={item.value} size="sm" />}
+              subtitle={
+                signed
+                  ? `${countOf(item.name)} ${countOf(item.name) === 1 ? 'movimento' : 'movimenti'}`
+                  : percent(item.value, absoluteTotal)
+              }
+              trailing={<Amount value={item.value} size="sm" tone={signed ? 'signed' : 'plain'} />}
             />
           ))}
         </List>
